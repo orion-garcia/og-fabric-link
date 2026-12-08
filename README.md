@@ -3,7 +3,7 @@
 A Fabric plugin (`FabricLink.fabricplugin`) that adds two nodes: **Link Clock** (read tempo, beat and phase from the Link session) and **Link Transport** (set tempo, start and stop).
 
 ```
- Live / LinkHut / Heltec monitor  ──(Wi-Fi, UDP multicast)──┐
+ Live / Link  ──(Wi-Fi, UDP multicast)──┐
                                                              ▼
  Fabric Editor ─loads─► FabricLink.fabricplugin
                          ├─ LinkClockNode.swift   (Fabric Node: ports, per-frame execute)
@@ -86,9 +86,7 @@ Quick test: **Beat Phase → LFO / Easing → a Mesh's scale**, or **On Beat →
 
 ## Test peers
 
-- Ableton Live with Link on
-- Your Heltec Link monitor
-- LinkHut (no Live needed): in `../link`
+- Ableton Live with Link on: in `../link`
   `mkdir build && cd build && cmake .. && cmake --build . --target LinkHut`
 
 ## Troubleshooting

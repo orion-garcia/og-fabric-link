@@ -3,7 +3,7 @@
 A Fabric plugin (`FabricLink.fabricplugin`) that adds two nodes: **Link Clock** (read tempo, beat and phase from the Link session) and **Link Transport** (set tempo, start and stop).
 
 ```
- Live / Link  ──(Wi-Fi, UDP multicast)──┐
+ Live / MPC / Link  ──(Wi-Fi, UDP multicast)──┐
                                                              ▼
  Fabric Editor ─loads─► FabricLink.fabricplugin
                          ├─ LinkClockNode.swift   (Fabric Node: ports, per-frame execute)

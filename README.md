@@ -1,6 +1,6 @@
 # FabricLink — Ableton Link for Fabric
 
-A Fabric plugin (`FabricLink.fabricplugin`) that adds a **Link Clock** node.
+A Fabric plugin (`FabricLink.fabricplugin`) that adds two nodes: **Link Clock** (read tempo, beat and phase from the Link session) and **Link Transport** (set tempo, start and stop).
 
 ```
  Live / LinkHut / Heltec monitor  ──(Wi-Fi, UDP multicast)──┐
@@ -106,5 +106,4 @@ Quick test: **Beat Phase → LFO / Easing → a Mesh's scale**, or **On Beat →
 
 ## License
 
-Ableton Link is GPLv2+, so this plugin is GPLv2+ as well. Fine for personal use;
-if you share it, share the source.
+GPLv2 or later, see [LICENSE.md](LICENSE.md). Ableton Link is GPLv2+, so this plugin is too. Not affiliated with Ableton.

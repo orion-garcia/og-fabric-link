@@ -1,0 +1,132 @@
+# XcodeGen spec for the FabricLink plugin.
+# Regenerate the Xcode project any time with:  xcodegen generate
+# (install once with: brew install xcodegen)
+
+name: FabricLinkPlugin
+
+options:
+  bundleIdPrefix: com.og.fabriclink
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+
+packages:
+  # The same local Fabric checkout the editor is built from. The plugin must be
+  # built against the same Fabric commit as the editor that loads it.
+  Fabric:
+    path: ../Fabric
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"          # Fabric and Satin build in Swift 5 mode too
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+
+targets:
+  FabricLink:
+    type: bundle
+    platform: macOS
+
+    sources:
+      - path: Sources
+      # Ableton Link's C wrapper, compiled straight from the sibling link/ clone.
+      - path: ../link/extensions/abl_link/src/abl_link.cpp
+        group: Vendor/abl_link
+      - path: ../link/extensions/abl_link/include/abl_link.h
+        group: Vendor/abl_link
+        buildPhase: none
+
+    dependencies:
+      # Link Fabric but do NOT embed it: the host app already has it loaded.
+      - package: Fabric
+        product: Fabric
+        embed: false
+
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundleDisplayName: Fabric Link
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundlePackageType: BNDL
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        FabricPluginAPIVersion: 1
+        FabricPluginDisplayName: Ableton Link
+        FabricPluginAuthor: OG
+        FabricPluginDescription: "Ableton Link for Fabric: read tempo, beat and phase; set tempo and transport."
+        FabricPluginNodeClasses:
+          - FabricLink.LinkClockNode
+          - FabricLink.LinkTransportNode
+
+    settings:
+      base:
+        PRODUCT_NAME: FabricLink
+        PRODUCT_MODULE_NAME: FabricLink
+        PRODUCT_BUNDLE_IDENTIFIER: com.og.fabriclink.plugin
+        WRAPPER_EXTENSION: fabricplugin
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: NO
+
+        # Signing: match whatever the Fabric Editor target uses.
+        # "-" = Sign to Run Locally. Switch both to your Personal Team if the
+        # plugin fails to load with a code-signature / Team ID error.
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: YES
+
+        # Fabric's payload-stripping script (see Fabric/PLUGINS.md)
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        FABRIC_SOURCE_DIR: $(PROJECT_DIR)/../Fabric
+
+        # Swift <-> C bridge for abl_link.h
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/FabricLink-Bridging-Header.h
+
+        # Ableton Link (header-only C++17) + bundled asio
+        LINK_DIR: $(PROJECT_DIR)/../link
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        HEADER_SEARCH_PATHS:
+          - $(inherited)
+          - $(LINK_DIR)/include
+          - $(LINK_DIR)/extensions/abl_link/include
+        SYSTEM_HEADER_SEARCH_PATHS:
+          - $(inherited)
+          - $(LINK_DIR)/modules/asio-standalone/include
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - $(inherited)
+          - LINK_PLATFORM_UNIX=1
+          - LINK_PLATFORM_MACOSX=1
+          - ASIO_STANDALONE=1
+          - ASIO_NO_TYPEID=1
+
+    postBuildScripts:
+      - name: Strip Fabric payload
+        basedOnDependencyAnalysis: false
+        script: |
+          # Xcode can still be writing Fabric's big resource bundle (lygia
+          # shaders) when this runs, which makes rm fail with "Directory not
+          # empty". Retry a few times before giving up.
+          STRIP="${FABRIC_SOURCE_DIR}/scripts/strip-fabric-plugin-payload.sh"
+          for attempt in 1 2 3 4 5; do
+            if "$STRIP"; then exit 0; fi
+            echo "note: strip attempt $attempt failed, retrying..."
+            sleep 1
+          done
+          echo "error: could not strip the Fabric payload from the plugin" >&2
+          exit 1
+
+    scheme:
+      # Runs after the build *and* code signing: copies the finished plugin
+      # into the folder Fabric scans at launch.
+      postActions:
+        - name: Install into Fabric Plugins folder
+          settingsTarget: FabricLink
+          script: |
+            SRC="${BUILT_PRODUCTS_DIR}/${FULL_PRODUCT_NAME}"
+            DEST="${HOME}/Library/Application Support/Fabric/Plugins"
+            if [ -d "$SRC" ]; then
+              mkdir -p "$DEST"
+              rm -rf "$DEST/${FULL_PRODUCT_NAME}"
+              ditto "$SRC" "$DEST/${FULL_PRODUCT_NAME}"
+              echo "Installed ${FULL_PRODUCT_NAME} to $DEST"
+            fi
